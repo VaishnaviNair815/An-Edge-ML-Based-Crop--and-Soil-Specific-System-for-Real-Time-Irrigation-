@@ -64,6 +64,6 @@ Test summary: 16 test cases, 14 passed, 1 passed after fixing a defect (HTTP to 
 The prototype shows that soil fertility and moisture problems can be detected at the edge and reported to the farmer by SMS without depending on internet access or a smartphone. Keeping the decision on the ESP32 reduces cloud dependence and response time, while ThingSpeak and the app give supervisors a history to act on. The system supports SDG 2 (Zero Hunger), SDG 6 (water efficiency) and SDG 12 (responsible fertilizer use). Next steps are field hardware, validation of NPK readings against lab soil tests, and a TinyML model for irrigation decisions.
 
 ## Articles published / References
-1. L. Jessica Effrosini and V. Savitha, "An Edge-ML-Based Crop- and Soil-Specific System for Real-Time Irrigation and Soil Fertility Management with Farmer Alerts," manuscript in preparation, Saveetha Engineering College, 2026.
+1. Vaishnavi R Nair and V. Savitha, "An Edge-ML-Based Crop- and Soil-Specific System for Real-Time Irrigation and Soil Fertility Management with Farmer Alerts," manuscript in preparation, Saveetha Engineering College, 2026.
 2. ThingSpeak documentation, MathWorks, https://www.mathworks.com/help/thingspeak/
 3. Wokwi ESP32 simulator documentation, https://docs.wokwi.com/
