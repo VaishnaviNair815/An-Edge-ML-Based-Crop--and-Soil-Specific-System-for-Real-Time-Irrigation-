@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "author": "Mann Kaval",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potN",
+      "top": -180,
+      "left": 200,
+      "attrs": {
+        "travelLength": "30",
+        "value": "422"
+      }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potP",
+      "top": -100,
+      "left": 200,
+      "attrs": {
+        "travelLength": "30",
+        "value": "243"
+      }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potK",
+      "top": -20,
+      "left": 200,
+      "attrs": {
+        "travelLength": "30",
+        "value": "375"
+      }
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "potM",
+      "top": 60,
+      "left": 200,
+      "attrs": {
+        "travelLength": "30",
+        "value": "716"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led",
+      "top": 160,
+      "left": 220,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 200,
+      "left": 150,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "potN:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potN:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potN:SIG",
+      "esp:34",
+      "green",
+      []
+    ],
+    [
+      "potP:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potP:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potP:SIG",
+      "esp:35",
+      "green",
+      []
+    ],
+    [
+      "potK:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potK:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potK:SIG",
+      "esp:32",
+      "green",
+      []
+    ],
+    [
+      "potM:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "potM:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "potM:SIG",
+      "esp:33",
+      "green",
+      []
+    ],
+    [
+      "esp:2",
+      "r1:1",
+      "orange",
+      []
+    ],
+    [
+      "r1:2",
+      "led:A",
+      "orange",
+      []
+    ],
+    [
+      "led:C",
+      "esp:GND.2",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

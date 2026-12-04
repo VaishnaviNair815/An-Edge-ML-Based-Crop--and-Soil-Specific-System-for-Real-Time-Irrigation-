@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Mann Kaval</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700&family=Catamaran:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one phone-width column. Field status first, detail below, fixed bottom tab bar.
+   Palette: field-green neutrals, canal blue for water and controls, laterite red for "dry". */
+:root{
+  --bg:#EDF1E8; --surface:#FBFCF8; --sunk:#E2E8DC; --line:#D0D9C9;
+  --ink:#18221B; --muted:#56635A;
+  --accent:#1E5F8E; --accent-soft:#D4E4EF;
+  --ok:#2B7749; --ok-soft:#D7EBDD;
+  --warn:#9C6410; --warn-soft:#F3E3C6;
+  --bad:#B0412A; --bad-soft:#F3D8D0;
+  --display:"Baloo Thambi 2","Noto Sans Tamil",system-ui,sans-serif;
+  --body:"Catamaran","Noto Sans Tamil",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:16px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101611; --surface:#182019; --sunk:#131A14; --line:#29342B;
+    --ink:#E4EBE1; --muted:#97A597;
+    --accent:#6EADD9; --accent-soft:#1B3445;
+    --ok:#63BE87; --ok-soft:#1B3324;
+    --warn:#E2A84B; --warn-soft:#3A2D16;
+    --bad:#E8846D; --bad-soft:#40221A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101611; --surface:#182019; --sunk:#131A14; --line:#29342B;
+  --ink:#E4EBE1; --muted:#97A597;
+  --accent:#6EADD9; --accent-soft:#1B3445;
+  --ok:#63BE87; --ok-soft:#1B3324;
+  --warn:#E2A84B; --warn-soft:#3A2D16;
+  --bad:#E8846D; --bad-soft:#40221A;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.app{max-width:520px;margin:0 auto;padding-inline:16px;padding-block:10px calc(92px + env(safe-area-inset-bottom,0px))}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Header */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-block:8px 16px}
+.brand{min-width:0}
+.brand h1{font-family:var(--display);font-weight:700;font-size:27px;line-height:1.05;margin:0;letter-spacing:-.01em}
+.brand h1 .ta{font-weight:500;font-size:15px;color:var(--muted);margin-left:6px;letter-spacing:0}
+.where{margin:3px 0 0;color:var(--muted);font-size:14.5px;overflow-wrap:anywhere}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 1px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--sunk);color:var(--muted)}
+.chip.live{background:var(--ok-soft);color:var(--ok)}
+.chip.live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.iconbtn{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn.spin svg{animation:spin .8s linear}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Cards and sections */
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.label.keep{text-transform:none;letter-spacing:.02em}
+.label{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;padding:2px 10px 1px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.info{background:var(--accent-soft);color:var(--accent)}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px}
+.banner b{color:var(--warn)}
+
+/* Moisture hero */
+.hero .big{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
+.hero .big .num{font-family:var(--display);font-weight:700;font-size:56px;line-height:1;letter-spacing:-.02em}
+.hero .big .unit{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.gauge{position:relative;margin:14px 0 26px}
+.track{position:relative;height:14px;border-radius:7px;overflow:hidden;background:var(--sunk);display:flex}
+.zone{height:100%}
+.zone.dry{background:var(--bad-soft)}
+.zone.good{background:var(--ok-soft)}
+.zone.wet{background:var(--accent-soft)}
+.marker{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.ticks{position:absolute;left:0;right:0;top:20px;height:18px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span.l{transform:none}
+.ticks span.r{transform:translateX(-100%)}
+.pred{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:14.5px}
+.pred svg{flex:none;width:20px;height:20px;color:var(--accent)}
+.pred small{display:block;font-size:12px;color:var(--muted)}
+
+/* Nutrients */
+.nut{display:grid;gap:4px;padding-block:12px;border-top:1px solid var(--line)}
+.nut:first-of-type{border-top:0;padding-top:8px}
+.nut .name{font-weight:700;font-size:15.5px}
+.nut .name small{font-weight:500;color:var(--muted);font-family:var(--mono);font-size:12px;margin-left:4px}
+.nut .vals{font-size:13.5px;color:var(--muted)}
+.nut .vals b{color:var(--ink);font-size:15px;font-weight:500}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--sunk);margin-top:6px;display:flex;overflow:hidden}
+.bar .seg{height:100%}
+.bar .seg.l{background:var(--warn-soft)}
+.bar .seg.m{background:var(--ok-soft)}
+.bar .seg.h{background:var(--accent-soft)}
+.barwrap{position:relative}
+.barwrap .marker{top:2px;height:16px;width:3px;margin-left:-1.5px}
+
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .label{font-size:11px}
+.stat .v{font-family:var(--mono);font-size:19px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:11.5px;color:var(--muted);margin-left:2px}
+.stat .s{font-size:12.5px;color:var(--muted)}
+
+/* To-do list */
+.todo{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.todo li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.todo .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.todo .ic svg{width:18px;height:18px}
+.todo .ic.bad{background:var(--bad-soft);color:var(--bad)}
+.todo .ic.warn{background:var(--warn-soft);color:var(--warn)}
+.todo .ic.ok{background:var(--ok-soft);color:var(--ok)}
+.todo b{display:block;font-size:15px}
+.todo p{margin:1px 0 0;font-size:14px;color:var(--muted)}
+
+/* SMS preview */
+.phone{margin-top:12px;padding:14px;border-radius:14px;background:var(--sunk)}
+.phone .to{font-size:12.5px;color:var(--muted);margin-bottom:8px;overflow-wrap:anywhere}
+.bubble{background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 13px;font-size:15px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
+.smsmeta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14.5px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn:active{transform:scale(.98)}
+
+/* Trends */
+.seg-ctl{display:inline-flex;padding:3px;border-radius:12px;background:var(--sunk);gap:2px}
+.seg-ctl button{white-space:nowrap;border:0;background:transparent;padding:6px 14px;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;color:var(--muted)}
+.seg-ctl button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chart{display:block;width:100%;height:auto;margin-top:10px}
+.ch-grid{stroke:var(--line);stroke-width:1}
+.ch-axis{fill:var(--muted);font-family:var(--mono);font-size:10px}
+.ch-band{fill:var(--ok);opacity:.11}
+.ch-area{fill:var(--accent);opacity:.13}
+.ch-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-dry{stroke:var(--bad);stroke-width:1.2;stroke-dasharray:4 3}
+.ch-drytxt{fill:var(--bad);font-family:var(--mono);font-size:10px}
+.ch-low{stroke:var(--warn);stroke-width:1.2;stroke-dasharray:3 3}
+.ch-dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.ch-drop{fill:var(--accent)}
+.ch-end{fill:var(--ink);font-family:var(--mono);font-size:10.5px;font-weight:500}
+.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 8px;min-width:0}
+.mini .v{font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums}
+.mini .v small{color:var(--muted);font-size:11px}
+.mini svg{display:block;width:100%;height:auto;margin-top:6px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.four div{min-width:0}
+.four .k{font-size:11.5px;color:var(--muted)}
+.four .v{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* Alerts */
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.day{margin:6px 0 0;font-family:var(--display);font-weight:500;font-size:17px}
+.events{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.events li{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}
+.events li:first-child{border-top:0}
+.events .t{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:3px;white-space:nowrap}
+.events .what{font-weight:600}
+.events .what .num{font-weight:500;font-size:13.5px;color:var(--muted)}
+.events .sms{font-size:13px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)} .dot.ok{background:var(--ok)}
+
+/* Settings */
+.form{display:grid;gap:12px}
+.field{display:grid;gap:5px;min-width:0}
+.field label,.field .lbl{font-size:13.5px;font-weight:600}
+.field input,.field select{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.radio{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.radio input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.map{width:100%;border-collapse:collapse;font-size:13px}
+.map td{padding:5px 0;border-top:1px solid var(--line)}
+.map td:first-child{font-family:var(--mono);color:var(--accent);width:70px}
+.code{margin:10px 0 0;padding:12px;border-radius:12px;background:var(--sunk);font-family:var(--mono);font-size:12px;line-height:1.55;overflow-x:auto;white-space:pre}
+.msg{font-size:13.5px;padding:10px 12px;border-radius:12px}
+.msg.err{background:var(--bad-soft);color:var(--ink)}
+.msg.good{background:var(--ok-soft);color:var(--ink)}
+h2.sec{font-family:var(--display);font-weight:700;font-size:20px;margin:4px 0 0;line-height:1.2}
+
+/* Bottom tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button span{font-size:11.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.slider{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.slider label{font-weight:600;font-size:14px}
+.slider output{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.slider input{grid-column:1 / -1;width:100%;accent-color:var(--accent);margin:4px 0 0}
+.switch{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--accent);margin:2px 0 0;flex:none}
+.switch small{display:block;color:var(--muted);font-size:12.5px}
+.smslog{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.smslog li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);min-width:0}
+.smslog .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.smslog pre{margin:6px 0 0;font-family:var(--body);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.smslog .why{margin-top:4px;font-size:12.5px;color:var(--bad)}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.readout div{background:var(--sunk);border-radius:12px;padding:8px 10px;min-width:0}
+.readout .k{font-size:12px;color:var(--muted);font-weight:600}
+.readout .v{font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums}
+.readout .s{font-size:12px;font-weight:700}
+.readout .s.low{color:var(--warn)} .readout .s.med{color:var(--ok)} .readout .s.high{color:var(--accent)}
+.tabs button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;padding:9px 4px 8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;position:relative}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current="page"]{color:var(--accent)}
+.tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.tabs .badge{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:var(--surface);font-size:10.5px;line-height:17px;font-family:var(--mono)}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:360px){.hero .big .num{font-size:46px}.trio{grid-template-columns:1fr 1fr}.four{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Mann Kaval<span class="ta">மண் காவல்</span></h1>
+      <p class="where" id="where"></p>
+      <div class="meta" id="meta"></div>
+    </div>
+    <button class="iconbtn" id="refresh" type="button" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+  </header>
+  <main>
+    <section id="v-field" class="stack" aria-live="polite"></section>
+    <section id="v-trends" class="stack" hidden></section>
+    <section id="v-alerts" class="stack" hidden></section>
+    <section id="v-sensor" class="stack" hidden></section>
+    <section id="v-settings" class="stack" hidden></section>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="in">
+    <button type="button" data-tab="field" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 5-3 8-8 7z"/><path d="M12 14c0-3-2.5-6-7-6 0 4 2.5 7 7 6z"/><path d="M4 21h16"/></svg>
+      <span data-t="tabField">Field</span>
+    </button>
+    <button type="button" data-tab="trends">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/></svg>
+      <span data-t="tabTrends">Trends</span>
+    </button>
+    <button type="button" data-tab="alerts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
+      <span data-t="tabAlerts">Alerts</span>
+    </button>
+    <button type="button" data-tab="sensor">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><circle cx="12" cy="16" r="4"/><path d="M8 7h-3M19 7h-3M8 11h-2M18 11h-2"/></svg>
+      <span data-t="tabSensor">Sensor</span>
+    </button>
+    <button type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      <span data-t="tabSettings">Settings</span>
+    </button>
+  </div>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Reference data ---------- */
+// Moisture limits are % volumetric water content (VWC); starting points for loam soil.
+const CROPS = {
+  paddy:     {en:'Paddy',     ta:'நெல்',          dry:38, wet:58, wetOk:true},
+  sugarcane: {en:'Sugarcane', ta:'கரும்பு',        dry:26, wet:42},
+  banana:    {en:'Banana',    ta:'வாழை',          dry:28, wet:44},
+  maize:     {en:'Maize',     ta:'மக்காச்சோளம்',  dry:22, wet:38},
+  groundnut: {en:'Groundnut', ta:'நிலக்கடலை',     dry:18, wet:34},
+  tomato:    {en:'Tomato',    ta:'தக்காளி',        dry:24, wet:38}
+};
+// Soil Health Card classes in kg/ha (N 280/560, P 10/25, K 110/280), converted to the mg/kg that
+// sensors report at 1 mg/kg = 2.24 kg/ha for the top 15 cm of soil.
+const KGHA = 2.24;
+const HIGH = {n:250, p:11, k:125};
+const HYST = {m:3, n:8, p:0.5, k:4, ph:0.2};
+const DEFAULTS = {lang:'en', field:'Field 1', crop:'paddy', phone:'', source:'demo', channel:'3583171', key:'63VE7MEAP2V5S5ZP',
+  dry:38, wet:58, nLow:125, pLow:4.5, kLow:49, phLow:5.5, phHigh:8.5,
+  autoSms:true, smsWhen:'every', simEvery:0};
+const STORE = 'mannkaval.settings.v1';
+
+/* ---------- Text ---------- */
+const T = {
+ en:{
+  tabField:'Field', tabTrends:'Trends', tabAlerts:'Alerts', tabSettings:'Settings', tabSensor:'Sensor', simChip:'Simulation',
+  simTitle:'NPK sensor simulation', simIntro:'Each measurement is sent automatically as an SMS to the registered phone number, the same message the field device would send.',
+  regPhone:'Registered phone number', regPhoneHint:'Include the country code, for example +91 98765 43210.',
+  autoSms:'Send SMS automatically', autoSmsSub:'Sent from this phone\u2019s SIM. Normal SMS charges apply.',
+  smsWhen:'When to send', whenEvery:'After every measurement', whenLow:'Only when a value is low',
+  values:'Sensor values', scNormal:'Normal', scLowN:'Low N', scLowNPK:'Low N, P, K', scDry:'Dry soil',
+  moistureLbl:'Moisture (% VWC)', measure:'Measure now', autoMeasure:'Measure automatically', every:'every {x}', off:'Off',
+  lastMeas:'Last measurement', noMeas:'No measurement yet. Tap Measure now.', smsLog:'SMS sent from this phone',
+  noSms:'No SMS yet.', stSending:'Sending', stSent:'Sent', stFailed:'Not sent', stPreview:'Preview only', stSkipped:'Not needed', stWaiting:'Waiting for permission',
+  webOnly:'This is the web preview. SMS messages are shown here but only the installed Android app can send them.',
+  needPhone:'Add the registered phone number above to send SMS.', permAsk:'Allow SMS permission', permNeeded:'The app needs permission to send SMS. Tap Allow SMS permission.',
+  permDenied:'SMS permission was refused. Allow it in Android Settings > Apps > Mann Kaval > Permissions > SMS.',
+  liveNote:'Live mode is on. A new reading from ThingSpeak is also sent as an SMS automatically.',
+  smsAct:'Action', actNone:'no action needed', actDry:'irrigate today', actN:'apply urea top dressing', actP:'plan SSP/DAP basal dose', actK:'apply MOP (potash)',
+  srcSim:'simulation', srcLiveRd:'ThingSpeak reading', reasonSkip:'All values normal, so no SMS (only-when-low mode).',
+  demo:'Demo data', live:'Live', updated:'Updated {x}', justNow:'just now', minAgo:'{n} min ago', hAgo:'{n} h ago', dAgo:'{n} days ago',
+  refresh:'Refresh',
+  moisture:'Soil moisture', stDry:'Dry', stOk:'Good', stWet:'Too wet',
+  zDry:'dry', zWet:'wet',
+  predIn:'Reaches the dry limit in about {h} h', predDays:'Stays above the dry limit for 3+ days', predNow:'Below the dry limit now',
+  predStable:'Not drying out right now', predNote:'Estimate from the last 6 hours of readings',
+  nutrients:'Nutrients', N:'Nitrogen', P:'Phosphorus', K:'Potassium', low:'Low', med:'Medium', high:'High',
+  ph:'pH', ec:'EC', temp:'Soil temp', acidic:'Acidic', neutral:'Neutral', alkaline:'Alkaline', saltLow:'Normal', saltHigh:'Salty',
+  todo:'What to do today', allGood:'Nothing to do', allGoodSub:'Moisture and nutrients are within limits.',
+  confirm:'Confirm fertilizer doses with your Soil Health Card or the local agriculture officer. Cheap NPK probes give estimates, not lab values.',
+  dryT:'Irrigate today', dryD:'Soil is below the dry limit for {crop}.',
+  wetT:'Stop irrigation', wetD:'Soil is waterlogged. Check that the field drains.',
+  nT:'Nitrogen is low', nD:'Apply the next nitrogen top dressing (for example urea) as per the crop schedule. Split it into doses.',
+  pT:'Phosphorus is low', pD:'Plan a basal dose of SSP or DAP before the next sowing.',
+  kT:'Potassium is low', kD:'Apply muriate of potash (MOP) as per the crop schedule.',
+  phLT:'Soil is acidic', phLD:'Ask the agriculture officer whether the field needs lime.',
+  phHT:'Soil is alkaline', phHD:'Ask the agriculture officer whether the field needs gypsum.',
+  smsTitle:'SMS the farmer gets', smsTo:'To', noPhone:'add the farmer’s number in Settings', copy:'Copy text', copied:'Copied', openSms:'Open in Messages',
+  smsNone:'No SMS right now. The device stays quiet while everything is within limits.',
+  parts:'{n} SMS', chars:'{n} chars', enc7:'GSM-7', encU:'Unicode (UCS-2)',
+  trendsTitle:'Moisture over time', h24:'24 h', d7:'7 days', min:'Min', avg:'Avg', max:'Max', water:'Watering',
+  dryLine:'dry {v}%', nutTrend:'Nutrients and soil temperature', lowLine:'dashed line = low limit',
+  alertsTitle:'Alert log', alertsHow:'The ESP32 raises an alert when a reading crosses its limit and clears it only after the value recovers past a small margin. It sends at most one SMS per problem every 24 hours.',
+  sent:'{n} SMS sent', held:'{n} held back', active:'{n} active now', noEvents:'No alerts in this period.',
+  evSent:'SMS sent', evHeld:'SMS held back, one already sent in the last 24 h', evClear:'Logged only',
+  aDry:'Soil dry', aWet:'Too wet', aN:'Nitrogen low', aP:'Phosphorus low', aK:'Potassium low', aPhL:'pH too low', aPhH:'pH too high', back:'{x} back to normal',
+  today:'Today', yesterday:'Yesterday',
+  setLang:'Language', setField:'Field and crop', fieldName:'Field name', crop:'Crop',
+  limits:'Alert limits', dryLim:'Dry below (% VWC)', wetLim:'Too wet above (% VWC)', nLow:'N low below (mg/kg)', pLow:'P low below (mg/kg)', kLow:'K low below (mg/kg)', phLow:'pH low below', phHigh:'pH high above',
+  reset:'Reset to crop defaults', resetDone:'Limits reset for {crop}.',
+  limitsNote:'Moisture limits are starting points for loam soil; adjust them after watching your field for a week. Nutrient limits follow the Soil Health Card low class, converted at 1 mg/kg ≈ 2.24 kg/ha (top 15 cm).',
+  phone:'Farmer’s phone number', phoneHint:'Used in the SMS preview and the firmware settings below.',
+  source:'Sensor data', srcDemo:'Demo: a simulated week of readings', srcLive:'Live: my ThingSpeak channel',
+  channel:'Channel ID', key:'Read API key (only for private channels)', connect:'Connect', connecting:'Connecting…',
+  mapTitle:'Fields your ESP32 must write', connectedOk:'Connected. {n} readings loaded.',
+  errNet:'Couldn’t reach ThingSpeak. Check the internet connection and the channel ID. Live data only works in the Android app, not in this web preview.',
+  errChan:'ThingSpeak didn’t find that channel. Check the channel ID, and add the read API key if the channel is private.',
+  errEmpty:'The channel has no readings in field1 yet. Check that the ESP32 is writing moisture to field1.',
+  errNeedId:'Enter the channel ID first.',
+  firmware:'ESP32 firmware settings', fwNote:'Paste this into config.h so the device alerts at the same limits as the app.',
+  about:'Mann Kaval 1.0. Edge alerts run on the ESP32; this app shows readings, trends and the alert log.',
+  mMap:'Soil moisture (% VWC)', nMap:'Nitrogen (mg/kg)', pMap:'Phosphorus (mg/kg)', kMap:'Potassium (mg/kg)', phMap:'pH', tMap:'Soil temperature (°C)', ecMap:'EC (dS/m, send µS/cm ÷ 1000)',
+  emptyT:'No readings yet', emptyD:'Connect a ThingSpeak channel in Settings, or switch back to demo data.'
+ },
+ ta:{
+  tabField:'வயல்', tabTrends:'வரலாறு', tabAlerts:'எச்சரிக்கை', tabSettings:'அமைப்புகள்', tabSensor:'சென்சார்', simChip:'உருவகம்',
+  simTitle:'NPK சென்சார் உருவகம்', simIntro:'ஒவ்வொரு அளவீடும் பதிவு செய்த கைபேசி எண்ணுக்கு SMS ஆகத் தானாக அனுப்பப்படும். வயலில் உள்ள சாதனம் அனுப்பும் அதே செய்தி.',
+  regPhone:'பதிவு செய்த கைபேசி எண்', regPhoneHint:'நாட்டுக் குறியீட்டுடன் உள்ளிடவும், எ.கா. +91 98765 43210.',
+  autoSms:'SMS தானாக அனுப்பு', autoSmsSub:'இந்தக் கைபேசியின் SIM மூலம் அனுப்பப்படும். வழக்கமான SMS கட்டணம் உண்டு.',
+  smsWhen:'எப்போது அனுப்ப வேண்டும்', whenEvery:'ஒவ்வொரு அளவீட்டுக்கும்', whenLow:'மதிப்பு குறைவாக இருந்தால் மட்டும்',
+  values:'சென்சார் மதிப்புகள்', scNormal:'சாதாரணம்', scLowN:'N குறைவு', scLowNPK:'N, P, K குறைவு', scDry:'வறண்ட மண்',
+  moistureLbl:'ஈரப்பதம் (% VWC)', measure:'இப்போது அளவிடு', autoMeasure:'தானாக அளவிடு', every:'{x}க்கு ஒருமுறை', off:'இல்லை',
+  lastMeas:'கடைசி அளவீடு', noMeas:'இன்னும் அளவீடு இல்லை. "இப்போது அளவிடு" அழுத்தவும்.', smsLog:'இந்தக் கைபேசியிலிருந்து அனுப்பிய SMS',
+  noSms:'இன்னும் SMS இல்லை.', stSending:'அனுப்புகிறது', stSent:'அனுப்பப்பட்டது', stFailed:'அனுப்பவில்லை', stPreview:'மாதிரி மட்டும்', stSkipped:'தேவையில்லை', stWaiting:'அனுமதிக்குக் காத்திருக்கிறது',
+  webOnly:'இது இணைய மாதிரி. SMS இங்கே காட்டப்படும்; நிறுவிய Android செயலி மட்டுமே அனுப்ப முடியும்.',
+  needPhone:'SMS அனுப்ப மேலே பதிவு செய்த கைபேசி எண்ணைச் சேர்க்கவும்.', permAsk:'SMS அனுமதி கொடு', permNeeded:'SMS அனுப்ப செயலிக்கு அனுமதி தேவை. "SMS அனுமதி கொடு" அழுத்தவும்.',
+  permDenied:'SMS அனுமதி மறுக்கப்பட்டது. Android அமைப்புகள் > Apps > Mann Kaval > Permissions > SMS-ல் அனுமதிக்கவும்.',
+  liveNote:'நேரடி நிலை இயக்கத்தில் உள்ளது. ThingSpeak-லிருந்து வரும் புதிய அளவீடும் தானாக SMS ஆக அனுப்பப்படும்.',
+  smsAct:'செயல்', actNone:'எதுவும் தேவையில்லை', actDry:'இன்று நீர் பாய்ச்சவும்', actN:'யூரியா மேலுரம் இடவும்', actP:'SSP/DAP அடியுரம் திட்டமிடவும்', actK:'பொட்டாஷ் (MOP) இடவும்',
+  srcSim:'உருவகம்', srcLiveRd:'ThingSpeak அளவீடு', reasonSkip:'அனைத்தும் சரி, எனவே SMS இல்லை (குறைவு மட்டும் நிலை).',
+  demo:'மாதிரி தரவு', live:'நேரடி', updated:'புதுப்பித்தது {x}', justNow:'இப்போது', minAgo:'{n} நிமிடம் முன்', hAgo:'{n} மணி முன்', dAgo:'{n} நாள் முன்',
+  refresh:'புதுப்பி',
+  moisture:'மண் ஈரப்பதம்', stDry:'வறண்டது', stOk:'சரி', stWet:'அதிக ஈரம்',
+  zDry:'வறட்சி', zWet:'ஈரம்',
+  predIn:'சுமார் {h} மணி நேரத்தில் வறட்சி வரம்பை அடையும்', predDays:'3 நாட்களுக்கு மேல் வறட்சி வரம்புக்கு மேல் இருக்கும்', predNow:'இப்போது வறட்சி வரம்புக்குக் கீழ் உள்ளது',
+  predStable:'இப்போது மண் உலரவில்லை', predNote:'கடந்த 6 மணி நேர அளவீடுகளின் மதிப்பீடு',
+  nutrients:'சத்துக்கள்', N:'தழைச்சத்து', P:'மணிச்சத்து', K:'சாம்பல்சத்து', low:'குறைவு', med:'நடுத்தரம்', high:'அதிகம்',
+  ph:'pH', ec:'EC', temp:'மண் வெப்பம்', acidic:'அமிலம்', neutral:'நடுநிலை', alkaline:'காரம்', saltLow:'சரி', saltHigh:'உப்பு அதிகம்',
+  todo:'இன்று செய்ய வேண்டியவை', allGood:'செய்ய எதுவும் இல்லை', allGoodSub:'ஈரப்பதமும் சத்துக்களும் வரம்புக்குள் உள்ளன.',
+  confirm:'உர அளவுகளை மண் வள அட்டை அல்லது வேளாண் அலுவலர் மூலம் உறுதி செய்யவும். குறைந்த விலை NPK சென்சார் தோராயமான மதிப்பையே தரும்.',
+  dryT:'இன்று நீர் பாய்ச்சவும்', dryD:'{crop} பயிருக்கான வறட்சி வரம்புக்குக் கீழ் மண் உள்ளது.',
+  wetT:'நீர் பாய்ச்சுவதை நிறுத்தவும்', wetD:'மண்ணில் நீர் தேங்கியுள்ளது. வடிகாலைச் சரிபார்க்கவும்.',
+  nT:'தழைச்சத்து குறைவு', nD:'பயிர் அட்டவணைப்படி அடுத்த மேலுரம் (எ.கா. யூரியா) இடவும். பிரித்து இடவும்.',
+  pT:'மணிச்சத்து குறைவு', pD:'அடுத்த விதைப்புக்கு முன் சூப்பர் பாஸ்பேட் அல்லது DAP அடியுரமாக இடவும்.',
+  kT:'சாம்பல்சத்து குறைவு', kD:'பயிர் அட்டவணைப்படி பொட்டாஷ் (MOP) இடவும்.',
+  phLT:'மண் அமிலத்தன்மை கொண்டது', phLD:'சுண்ணாம்பு தேவையா என வேளாண் அலுவலரிடம் கேட்கவும்.',
+  phHT:'மண் காரத்தன்மை கொண்டது', phHD:'ஜிப்சம் தேவையா என வேளாண் அலுவலரிடம் கேட்கவும்.',
+  smsTitle:'விவசாயிக்கு வரும் SMS', smsTo:'பெறுநர்', noPhone:'அமைப்புகளில் விவசாயியின் எண்ணைச் சேர்க்கவும்', copy:'நகலெடு', copied:'நகலெடுக்கப்பட்டது', openSms:'Messages-ல் திற',
+  smsNone:'இப்போது SMS இல்லை. அனைத்தும் வரம்புக்குள் இருக்கும்போது சாதனம் அமைதியாக இருக்கும்.',
+  parts:'{n} SMS', chars:'{n} எழுத்துகள்', enc7:'GSM-7', encU:'Unicode (UCS-2)',
+  trendsTitle:'ஈரப்பத மாற்றம்', h24:'24 மணி', d7:'7 நாள்', min:'குறை', avg:'சராசரி', max:'அதிக', water:'நீர்ப்பாசனம்',
+  dryLine:'வறட்சி {v}%', nutTrend:'சத்துக்கள் மற்றும் மண் வெப்பம்', lowLine:'புள்ளிக்கோடு = குறைந்த வரம்பு',
+  alertsTitle:'எச்சரிக்கை பதிவு', alertsHow:'அளவீடு வரம்பைத் தாண்டும்போது ESP32 எச்சரிக்கை எழுப்பும். மதிப்பு சிறிது மீண்ட பிறகே எச்சரிக்கை நீங்கும். ஒரு பிரச்சினைக்கு 24 மணி நேரத்தில் ஒரு SMS மட்டுமே அனுப்பப்படும்.',
+  sent:'{n} SMS அனுப்பப்பட்டது', held:'{n} நிறுத்தப்பட்டது', active:'{n} இப்போது செயலில்', noEvents:'இந்தக் காலத்தில் எச்சரிக்கை இல்லை.',
+  evSent:'SMS அனுப்பப்பட்டது', evHeld:'SMS நிறுத்தப்பட்டது, 24 மணி நேரத்தில் ஏற்கனவே அனுப்பப்பட்டது', evClear:'பதிவு மட்டும்',
+  aDry:'மண் வறண்டது', aWet:'அதிக ஈரம்', aN:'தழைச்சத்து குறைவு', aP:'மணிச்சத்து குறைவு', aK:'சாம்பல்சத்து குறைவு', aPhL:'pH குறைவு', aPhH:'pH அதிகம்', back:'{x}: சீரானது',
+  today:'இன்று', yesterday:'நேற்று',
+  setLang:'மொழி', setField:'வயல் மற்றும் பயிர்', fieldName:'வயலின் பெயர்', crop:'பயிர்',
+  limits:'எச்சரிக்கை வரம்புகள்', dryLim:'வறட்சி: இதற்குக் கீழ் (% VWC)', wetLim:'அதிக ஈரம்: இதற்கு மேல் (% VWC)', nLow:'N குறைவு: கீழ் (mg/kg)', pLow:'P குறைவு: கீழ் (mg/kg)', kLow:'K குறைவு: கீழ் (mg/kg)', phLow:'pH குறைவு: கீழ்', phHigh:'pH அதிகம்: மேல்',
+  reset:'பயிர் இயல்பு மதிப்புகளுக்கு மாற்று', resetDone:'{crop} பயிருக்கான வரம்புகள் மாற்றப்பட்டன.',
+  limitsNote:'ஈரப்பத வரம்புகள் வண்டல் மண்ணுக்கான தொடக்க மதிப்புகள். ஒரு வாரம் கவனித்த பின் மாற்றவும். சத்து வரம்புகள் மண் வள அட்டையின் "குறைவு" வகுப்பைப் பின்பற்றுகின்றன (1 mg/kg ≈ 2.24 kg/ha, மேல் 15 செ.மீ).',
+  phone:'விவசாயியின் கைபேசி எண்', phoneHint:'SMS மாதிரியிலும் கீழே உள்ள நிரல் அமைப்புகளிலும் பயன்படும்.',
+  source:'சென்சார் தரவு', srcDemo:'மாதிரி: ஒரு வார உருவக அளவீடுகள்', srcLive:'நேரடி: என் ThingSpeak சேனல்',
+  channel:'Channel ID', key:'Read API key (தனிப்பட்ட சேனலுக்கு மட்டும்)', connect:'இணை', connecting:'இணைக்கிறது…',
+  mapTitle:'ESP32 எழுத வேண்டிய fields', connectedOk:'இணைக்கப்பட்டது. {n} அளவீடுகள் ஏற்றப்பட்டன.',
+  errNet:'ThingSpeak-ஐ அணுக முடியவில்லை. இணைய இணைப்பையும் Channel ID-யையும் சரிபார்க்கவும். நேரடி தரவு Android செயலியில் மட்டுமே வேலை செய்யும்.',
+  errChan:'அந்த சேனல் கிடைக்கவில்லை. Channel ID-யைச் சரிபார்க்கவும்; தனிப்பட்ட சேனல் என்றால் Read API key சேர்க்கவும்.',
+  errEmpty:'சேனலில் field1 அளவீடுகள் இல்லை. ESP32 ஈரப்பதத்தை field1-ல் எழுதுகிறதா எனப் பார்க்கவும்.',
+  errNeedId:'முதலில் Channel ID-யை உள்ளிடவும்.',
+  firmware:'ESP32 நிரல் அமைப்புகள்', fwNote:'இதை config.h-ல் ஒட்டவும். அப்போது சாதனமும் செயலியும் ஒரே வரம்பில் எச்சரிக்கும்.',
+  about:'மண் காவல் 1.0. எச்சரிக்கைகள் ESP32-லேயே இயங்கும்; இந்தச் செயலி அளவீடுகள், மாற்றங்கள், எச்சரிக்கை பதிவைக் காட்டும்.',
+  mMap:'மண் ஈரப்பதம் (% VWC)', nMap:'தழைச்சத்து (mg/kg)', pMap:'மணிச்சத்து (mg/kg)', kMap:'சாம்பல்சத்து (mg/kg)', phMap:'pH', tMap:'மண் வெப்பம் (°C)', ecMap:'EC (dS/m; µS/cm ÷ 1000)',
+  emptyT:'அளவீடுகள் இல்லை', emptyD:'அமைப்புகளில் ThingSpeak சேனலை இணைக்கவும் அல்லது மாதிரி தரவுக்கு மாறவும்.'
+ }
+};
+
+/* ---------- State ---------- */
+let S = loadSettings();
+const state = {view:'field', range:'24h', readings:[], usingDemo:true, error:'', notice:'', engine:null, busy:false,
+  sim:[], smsLog:[], liveBaseT:null, pendingSms:[], permDenied:false, draft:{n:165, p:9.5, k:110, m:42, ph:6.7}, scenario:'normal'};
+
+function loadSettings(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch(e) { s = {}; }
+  const out = Object.assign({}, DEFAULTS, s);
+  if (!CROPS[out.crop]) out.crop = 'paddy';
+  if (!out.channel) out.channel = DEFAULTS.channel;
+  if (!out.key) out.key = DEFAULTS.key;
+  if (!T[out.lang]) out.lang = 'en';
+  return out;
+}
+function saveSettings(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e) {} }
+
+function t(k, vars){
+  let s = (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+  if (vars) for (const v in vars) s = s.split('{'+v+'}').join(vars[v]);
+  return s;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fix = (v, d) => (v == null || !isFinite(v)) ? '–' : Number(v).toFixed(d);
+const cropName = () => CROPS[S.crop][S.lang] || CROPS[S.crop].en;
+const loc = () => S.lang === 'ta' ? 'ta-IN' : 'en-IN';
+
+/* ---------- Demo data: one simulated week, 15-minute readings ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function demoReadings(now){
+  const step = 15*60e3, n = 7*96;
+  const end = Math.floor(now/step)*step, start = end-(n-1)*step;
+  const rnd = mulberry32(20261012), noise = a => (rnd()-0.5)*2*a;
+  const dayKey = d => d.getFullYear()*1e4 + (d.getMonth()+1)*100 + d.getDate();
+  const ago = k => { const d = new Date(end); d.setDate(d.getDate()-k); return dayKey(d); };
+  const irrigateDays = [ago(6), ago(3)], rainDay = ago(5), showerDay = ago(1);
+  let m = 37, N = 163, P = 8.2, K = 94, ph = 6.74;
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const t = start + i*step, d = new Date(t);
+    const hr = d.getHours() + d.getMinutes()/60, key = dayKey(d);
+    const sun = Math.max(0, Math.sin((hr-6)/12*Math.PI));
+    m -= 0.012 + 0.158*sun + noise(0.02);
+    if (irrigateDays.includes(key) && hr >= 7 && hr < 7.5) m = Math.min(m+9, 49);
+    if (key === rainDay && hr >= 17.5 && hr < 18) m = Math.min(m+3.2, 49);
+    if (key === showerDay && hr >= 7 && hr < 7.5) m = Math.min(m+2.9, 49);
+    m = Math.max(m, 12);
+    N -= 7/96; P += noise(0.01); K += noise(0.15); ph += noise(0.004);
+    const temp = 28.5 + 4*Math.sin((hr-9)/12*Math.PI) + noise(0.3);
+    // a small urea dose 32 h ago lifts N briefly, then it drops back below the limit within a day
+    const hEnd = (end - t)/3600e3, bump = hEnd <= 32 ? 16*Math.exp(-(32-hEnd)/3) : 0;
+    out.push({t, m:+(m+noise(0.25)).toFixed(1), n:Math.round(N+bump+noise(1)), p:+(P+noise(0.3)).toFixed(1),
+      k:Math.round(K+noise(2.5)), ph:+(ph+noise(0.03)).toFixed(2), ec:+(0.17+m*0.0065+noise(0.01)).toFixed(2), temp:+temp.toFixed(1)});
+  }
+  return out;
+}
+
+/* ---------- Edge alert logic (mirrors the ESP32 firmware) ---------- */
+function rules(){
+  const c = CROPS[S.crop];
+  const r = [
+    {id:'dry', f:'m', sev:'bad',  name:'aDry', cname:'moisture', bad:v=>v<S.dry,   ok:v=>v>=S.dry+HYST.m},
+    {id:'wet', f:'m', sev:'warn', name:'aWet', cname:'moisture', bad:v=>v>S.wet,   ok:v=>v<=S.wet-HYST.m, off:!!c.wetOk},
+    {id:'n',   f:'n', sev:'warn', name:'aN',   cname:'N',   bad:v=>v<S.nLow,  ok:v=>v>=S.nLow+HYST.n},
+    {id:'p',   f:'p', sev:'warn', name:'aP',   cname:'P',   bad:v=>v<S.pLow,  ok:v=>v>=S.pLow+HYST.p},
+    {id:'k',   f:'k', sev:'warn', name:'aK',   cname:'K',   bad:v=>v<S.kLow,  ok:v=>v>=S.kLow+HYST.k},
+    {id:'phL', f:'ph',sev:'warn', name:'aPhL', cname:'ph', bad:v=>v<S.phLow, ok:v=>v>=S.phLow+HYST.ph},
+    {id:'phH', f:'ph',sev:'warn', name:'aPhH', cname:'ph', bad:v=>v>S.phHigh,ok:v=>v<=S.phHigh-HYST.ph}
+  ];
+  return r.filter(x => !x.off);
+}
+function runEngine(readings){
+  const R = rules(), DAY = 24*3600e3;
+  const st = {}; R.forEach(r => st[r.id] = {on:false, lastSms:-Infinity});
+  const events = [];
+  for (const rd of readings){
+    for (const r of R){
+      const v = rd[r.f]; if (v == null || !isFinite(v)) continue;
+      const s = st[r.id];
+      if (!s.on && r.bad(v)){
+        s.on = true;
+        const sms = rd.t - s.lastSms >= DAY;
+        if (sms) s.lastSms = rd.t;
+        events.push({t:rd.t, r, v, kind:'raise', sms});
+      } else if (s.on && r.ok(v)){
+        s.on = false;
+        events.push({t:rd.t, r, v, kind:'clear', sms:false});
+      }
+    }
+  }
+  const active = {}; R.forEach(r => active[r.id] = st[r.id].on);
+  return {events, active, rules:R};
+}
+
+/* ---------- Analysis helpers ---------- */
+const latest = () => state.readings[state.readings.length-1];
+function inRange(ms){ const L = latest(); if (!L) return []; return state.readings.filter(r => r.t >= L.t - ms); }
+function predictDry(){
+  const L = latest(); if (!L) return null;
+  if (state.engine.active.dry || L.m < S.dry) return {kind:'now'};
+  const pts = inRange(6*3600e3).filter(r => isFinite(r.m));
+  if (pts.length < 4) return null;
+  const x0 = pts[0].t, xs = pts.map(p => (p.t-x0)/3600e3), ys = pts.map(p => p.m);
+  const mx = xs.reduce((a,b)=>a+b,0)/xs.length, my = ys.reduce((a,b)=>a+b,0)/ys.length;
+  let num = 0, den = 0; xs.forEach((x,i) => { num += (x-mx)*(ys[i]-my); den += (x-mx)*(x-mx); });
+  const slope = den ? num/den : 0;              // % VWC per hour
+  if (slope > -0.03) return {kind:'stable'};
+  const h = (L.m - S.dry) / -slope;
+  return h > 72 ? {kind:'days'} : {kind:'in', h:Math.max(1, Math.round(h))};
+}
+function wateringEvents(pts){
+  const out = []; let last = -Infinity;
+  for (let i = 1; i < pts.length; i++){
+    if (pts[i].m - pts[i-1].m > 2.5 && pts[i].t - last > 3*3600e3){ out.push(pts[i]); last = pts[i].t; }
+  }
+  return out;
+}
+function nutClass(id, v){
+  const low = {n:S.nLow, p:S.pLow, k:S.kLow}[id];
+  if (state.engine.active[id] || v < low) return 'low';
+  return v > HIGH[id] ? 'high' : 'med';
+}
+function agoText(ts){
+  const d = Date.now() - ts, mins = Math.round(d/60e3);
+  if (mins < 1) return t('justNow');
+  if (mins < 60) return t('minAgo',{n:mins});
+  if (mins < 48*60) return t('hAgo',{n:Math.round(mins/60)});
+  return t('dAgo',{n:Math.round(mins/1440)});
+}
+const timeFmt = ts => new Date(ts).toLocaleTimeString(loc(), {hour:'numeric', minute:'2-digit'}).replace(/\s?(am|pm)$/i, m => m.trim().toLowerCase());
+function dayLabel(ts){
+  const d = new Date(ts), now = new Date();
+  const same = (a,b) => a.toDateString() === b.toDateString();
+  const y = new Date(now); y.setDate(now.getDate()-1);
+  if (same(d, now)) return t('today');
+  if (same(d, y)) return t('yesterday');
+  return d.toLocaleDateString(loc(), {weekday:'long', day:'numeric', month:'short'});
+}
+
+/* ---------- SMS composer (same text the firmware sends) ---------- */
+function smsText(){
+  const L = latest(), A = state.engine.active; if (!L) return '';
+  const ta = S.lang === 'ta', parts = [];
+  if (A.dry) parts.push(ta ? `ஈரப்பதம் ${fix(L.m,0)}% வறண்டது, இன்று நீர் பாய்ச்சவும்.` : `Moisture ${fix(L.m,0)}% DRY, irrigate today.`);
+  if (A.wet) parts.push(ta ? `ஈரப்பதம் ${fix(L.m,0)}% அதிகம், நீர் பாய்ச்சுவதை நிறுத்தவும்.` : `Moisture ${fix(L.m,0)}% too wet, stop irrigation.`);
+  if (A.n) parts.push(ta ? `தழைச்சத்து குறைவு (${fix(L.n,0)} mg/kg), யூரியா மேலுரம் இடவும்.` : `Nitrogen LOW (${fix(L.n,0)} mg/kg), apply urea top dressing.`);
+  if (A.p) parts.push(ta ? `மணிச்சத்து குறைவு, SSP/DAP அடியுரம் இடவும்.` : `Phosphorus LOW, plan SSP/DAP basal dose.`);
+  if (A.k) parts.push(ta ? `சாம்பல்சத்து குறைவு, பொட்டாஷ் இடவும்.` : `Potassium LOW, apply MOP.`);
+  if (A.phL) parts.push(ta ? `மண் அமிலத்தன்மை (pH ${fix(L.ph,1)}), வேளாண் அலுவலரை அணுகவும்.` : `pH ${fix(L.ph,1)} acidic, ask agri officer.`);
+  if (A.phH) parts.push(ta ? `மண் காரத்தன்மை (pH ${fix(L.ph,1)}), வேளாண் அலுவலரை அணுகவும்.` : `pH ${fix(L.ph,1)} alkaline, ask agri officer.`);
+  if (!parts.length) return '';
+  const head = ta ? `மண் காவல்: ${S.field} (${cropName()}).` : `Mann Kaval: ${S.field} (${CROPS[S.crop].en}).`;
+  return head + ' ' + parts.join(' ');
+}
+const GSM7 = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const GSM7X = '^{}\\[~]|€';
+function smsSize(txt){
+  let gsm = true, len = 0;
+  for (const ch of txt){ if (GSM7.includes(ch)) len += 1; else if (GSM7X.includes(ch)) len += 2; else { gsm = false; break; } }
+  if (gsm) return {enc:'gsm', len, parts: len <= 160 ? 1 : Math.ceil(len/153)};
+  const u = txt.length;
+  return {enc:'ucs2', len:u, parts: u <= 70 ? 1 : Math.ceil(u/67)};
+}
+
+/* ---------- Icons ---------- */
+const IC = {
+  drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l7-7"/></svg>',
+  flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+};
+
+/* ---------- Header ---------- */
+function renderHeader(){
+  document.documentElement.lang = S.lang;
+  document.getElementById('where').textContent = `${S.field} · ${cropName()}`;
+  const L = latest();
+  const chip = (state.usingDemo ? `<span class="chip">${t('demo')}</span>` : `<span class="chip live">${t('live')}</span>`) + (state.sim.length ? `<span class="chip">${t('simChip')}</span>` : '');
+  document.getElementById('meta').innerHTML = chip + (L ? `<span>${t('updated',{x:agoText(L.t)})}</span>` : '');
+  document.getElementById('refresh').setAttribute('aria-label', t('refresh'));
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const n = state.engine ? Object.values(state.engine.active).filter(Boolean).length : 0;
+  const ab = document.querySelector('[data-tab="alerts"]');
+  let b = ab.querySelector('.badge');
+  if (n){ if (!b){ b = document.createElement('span'); b.className = 'badge'; ab.appendChild(b); } b.textContent = n; }
+  else if (b) b.remove();
+}
+
+/* ---------- Field view ---------- */
+function renderField(){
+  const el = document.getElementById('v-field'), L = latest();
+  const err = state.error ? `<div class="banner" role="status"><span>${esc(state.error)}</span></div>` : '';
+  if (!L){ el.innerHTML = err + `<div class="card"><h2 class="sec">${t('emptyT')}</h2><p class="note">${t('emptyD')}</p></div>`; return; }
+  const A = state.engine.active;
+  const mSt = A.dry ? ['bad','stDry'] : A.wet ? ['warn','stWet'] : ['ok','stOk'];
+
+  // moisture gauge on a 0 to 60 % VWC scale
+  const scale = 60, pct = v => Math.max(0, Math.min(100, v/scale*100));
+  const dryP = pct(S.dry), wetP = pct(Math.min(S.wet, scale));
+  const tk = [];
+  if (dryP > 14) tk.push([0, '0']);
+  tk.push([dryP, `${t('zDry')} ${S.dry}`]);
+  if (S.wet < scale) tk.push([wetP, `${t('zWet')} ${S.wet}`]);
+  if (wetP < 80) tk.push([100, `${scale}%`]);
+  const ticks = tk.map(([p,l]) => `<span class="${p < 8 ? 'l' : p > 88 ? 'r' : ''}" style="left:${p}%">${esc(l)}</span>`).join('');
+  const pr = predictDry();
+  let predHtml = '';
+  if (pr){
+    const txt = pr.kind === 'in' ? t('predIn',{h:pr.h}) : pr.kind === 'days' ? t('predDays') : pr.kind === 'now' ? t('predNow') : t('predStable');
+    predHtml = `<div class="pred">${IC.clock}<div>${txt}<small>${t('predNote')}</small></div></div>`;
+  }
+  const hero = `<section class="card hero">
+    <div class="row"><h2 class="label">${t('moisture')}</h2><span class="pill ${mSt[0]}">${t(mSt[1])}</span></div>
+    <div class="big"><span class="num">${fix(L.m,1)}</span><span class="unit">% VWC</span></div>
+    <div class="gauge" role="img" aria-label="${t('moisture')} ${fix(L.m,1)}%">
+      <div class="track"><div class="zone dry" style="width:${dryP}%"></div><div class="zone good" style="width:${wetP-dryP}%"></div><div class="zone wet" style="width:${100-wetP}%"></div></div>
+      <div class="marker" style="left:${pct(L.m)}%"></div>
+      <div class="ticks">${ticks}</div>
+    </div>
+    ${predHtml}
+  </section>`;
+
+  // to-do list
+  const items = [];
+  if (A.dry) items.push(['bad', IC.drop, t('dryT'), t('dryD',{crop:cropName()})]);
+  if (A.wet) items.push(['warn', IC.drop, t('wetT'), t('wetD')]);
+  if (A.n) items.push(['warn', IC.leaf, t('nT'), t('nD')]);
+  if (A.p) items.push(['warn', IC.leaf, t('pT'), t('pD')]);
+  if (A.k) items.push(['warn', IC.leaf, t('kT'), t('kD')]);
+  if (A.phL) items.push(['warn', IC.flask, t('phLT'), t('phLD')]);
+  if (A.phH) items.push(['warn', IC.flask, t('phHT'), t('phHD')]);
+  if (!items.length) items.push(['ok', IC.check, t('allGood'), t('allGoodSub')]);
+  const todo = `<section class="card">
+    <h2 class="label">${t('todo')}</h2>
+    <ul class="todo">${items.map(i => `<li><span class="ic ${i[0]}">${i[1]}</span><div><b>${i[2]}</b><p>${i[3]}</p></div></li>`).join('')}</ul>
+    ${items[0][0] !== 'ok' ? `<p class="note" style="margin-top:12px">${t('confirm')}</p>` : ''}
+  </section>`;
+
+  // nutrients
+  const nut = ['n','p','k'].map(id => {
+    const v = L[id], low = {n:S.nLow, p:S.pLow, k:S.kLow}[id], hi = HIGH[id], top = hi*1.6;
+    const cls = nutClass(id, v), pill = cls === 'low' ? 'warn' : cls === 'high' ? 'info' : 'ok';
+    const lw = Math.min(100, low/top*100), hw = Math.min(100, hi/top*100), mp = Math.max(0, Math.min(100, v/top*100));
+    const dp = id === 'p' ? 1 : 0;
+    return `<div class="nut">
+      <div class="row"><span class="name">${t(id.toUpperCase())}<small>${id.toUpperCase()}</small></span><span class="pill ${pill}">${t(cls)}</span></div>
+      <div class="vals"><b class="num">${fix(v,dp)}</b> mg/kg · <span class="num">≈ ${fix(v*KGHA,0)}</span> kg/ha</div>
+      <div class="barwrap"><div class="bar"><div class="seg l" style="width:${lw}%"></div><div class="seg m" style="width:${hw-lw}%"></div><div class="seg h" style="width:${100-hw}%"></div></div><div class="marker" style="left:${mp}%"></div></div>
+    </div>`;
+  }).join('');
+  const nutCard = `<section class="card"><h2 class="label">${t('nutrients')}</h2>${nut}</section>`;
+
+  // pH, EC, temperature
+  const phTxt = L.ph < 6.5 ? t('acidic') : L.ph > 7.5 ? t('alkaline') : t('neutral');
+  const ecTxt = L.ec > 1 ? t('saltHigh') : t('saltLow');
+  const trio = `<div class="trio">
+    <div class="stat"><p class="label keep">${t('ph')}</p><div class="v">${fix(L.ph,1)}</div><div class="s">${phTxt}</div></div>
+    <div class="stat"><p class="label">${t('ec')}</p><div class="v">${fix(L.ec,2)}<small>dS/m</small></div><div class="s">${ecTxt}</div></div>
+    <div class="stat"><p class="label">${t('temp')}</p><div class="v">${fix(L.temp,1)}<small>°C</small></div><div class="s">10 cm</div></div>
+  </div>`;
+
+  // SMS preview
+  const sms = smsText();
+  let smsCard;
+  if (sms){
+    const sz = smsSize(sms), phone = S.phone.trim();
+    smsCard = `<section class="card">
+      <h2 class="label">${t('smsTitle')}</h2>
+      <div class="phone">
+        <div class="to">${t('smsTo')}: ${phone ? `<span class="mono">${esc(phone)}</span>` : t('noPhone')}</div>
+        <div class="bubble" id="smsbody">${esc(sms)}</div>
+        <div class="smsmeta"><span>${t('parts',{n:sz.parts})}</span><span>${t('chars',{n:sz.len})}</span><span>${sz.enc === 'gsm' ? t('enc7') : t('encU')}</span></div>
+      </div>
+      <div class="btnrow"><button class="btn" type="button" data-copy="smsbody">${t('copy')}</button>${phone ? `<a class="btn" href="sms:${esc(phone.replace(/[^\d+]/g,''))}?body=${encodeURIComponent(sms)}">${t('openSms')}</a>` : ''}</div>
+    </section>`;
+  } else {
+    smsCard = `<section class="card"><h2 class="label">${t('smsTitle')}</h2><p class="note" style="margin-top:8px">${t('smsNone')}</p></section>`;
+  }
+  el.innerHTML = err + hero + todo + nutCard + trio + smsCard;
+}
+
+/* ---------- Charts ---------- */
+function xTicks(t0, t1, rangeKey){
+  const out = [], step = rangeKey === '24h' ? 6*3600e3 : 24*3600e3;
+  const d = new Date(t0); d.setMinutes(0,0,0);
+  if (rangeKey === '24h'){ d.setHours(Math.ceil(d.getHours()/6)*6); } else { d.setHours(0); d.setDate(d.getDate()+1); }
+  for (let x = d.getTime(); x <= t1; x += step){
+    const dd = new Date(x);
+    out.push({x, label: rangeKey === '24h' ? dd.toLocaleTimeString(loc(), {hour:'numeric'}) : dd.toLocaleDateString(loc(), {weekday:'short'})});
+  }
+  return out;
+}
+function moistureChart(pts, rangeKey){
+  const W = 340, H = 190, pl = 28, pr = 40, pt = 10, pb = 24;
+  const t0 = pts[0].t, t1 = pts[pts.length-1].t;
+  const yMax = Math.max(60, Math.ceil(Math.max(...pts.map(p => p.m))/10)*10);
+  const X = t => pl + (t1 === t0 ? 0 : (t-t0)/(t1-t0)*(W-pl-pr));
+  const Y = v => pt + (1 - v/yMax)*(H-pt-pb);
+  let g = '';
+  for (let v = 0; v <= yMax; v += 20) g += `<line class="ch-grid" x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ch-axis" x="${pl-6}" y="${Y(v)+3.5}" text-anchor="end">${v}</text>`;
+  const ticks = xTicks(t0, t1, rangeKey);
+  ticks.forEach(tk => { const x = X(tk.x); if (x > pl+12 && x < W-pr-12) g += `<text class="ch-axis" x="${x}" y="${H-6}" text-anchor="middle">${esc(tk.label)}</text>`; });
+  const top = Math.min(S.wet, yMax);
+  const band = `<rect class="ch-band" x="${pl}" y="${Y(top)}" width="${W-pl-pr}" height="${Y(S.dry)-Y(top)}"/>`;
+  const line = pts.map((p,i) => `${i?'L':'M'}${X(p.t).toFixed(1)},${Y(p.m).toFixed(1)}`).join('');
+  const area = `${line}L${X(t1).toFixed(1)},${Y(0)}L${X(t0).toFixed(1)},${Y(0)}Z`;
+  const dry = `<line class="ch-dry" x1="${pl}" x2="${W-pr}" y1="${Y(S.dry)}" y2="${Y(S.dry)}"/><text class="ch-drytxt" x="${pl+4}" y="${Y(S.dry)+12}">${esc(t('dryLine',{v:S.dry}))}</text>`;
+  const drops = wateringEvents(pts).map(e => `<path class="ch-drop" transform="translate(${X(e.t).toFixed(1)},${pt+2})" d="M0,0C0,0 -4,5 -4,7.5A4,4 0 0 0 4,7.5C4,5 0,0 0,0Z"/>`).join('');
+  const L = pts[pts.length-1];
+  const end = `<circle class="ch-dot" cx="${X(L.t)}" cy="${Y(L.m)}" r="4.5"/><text class="ch-end" x="${X(L.t)+8}" y="${Y(L.m)+4}">${fix(L.m,1)}%</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('trendsTitle'))}">${band}${g}<path class="ch-area" d="${area}"/>${dry}<path class="ch-line" d="${line}"/>${drops}${end}</svg>`;
+}
+function miniChart(pts, f, low, dp){
+  const W = 160, H = 64, pad = 4;
+  const vals = pts.map(p => p[f]).filter(v => isFinite(v));
+  if (!vals.length) return '';
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (low != null){ lo = Math.min(lo, low); hi = Math.max(hi, low); }
+  const span = (hi - lo) || 1; lo -= span*0.15; hi += span*0.15;
+  const t0 = pts[0].t, t1 = pts[pts.length-1].t;
+  const X = t => pad + (t1 === t0 ? 0 : (t-t0)/(t1-t0)*(W-2*pad-6));
+  const Y = v => pad + (1-(v-lo)/(hi-lo))*(H-2*pad);
+  const ok = pts.filter(p => isFinite(p[f]));
+  const line = ok.map((p,i) => `${i?'L':'M'}${X(p.t).toFixed(1)},${Y(p[f]).toFixed(1)}`).join('');
+  const area = `${line}L${X(ok[ok.length-1].t).toFixed(1)},${H}L${X(ok[0].t).toFixed(1)},${H}Z`;
+  const lowLine = low != null ? `<line class="ch-low" x1="${pad}" x2="${W-pad}" y1="${Y(low)}" y2="${Y(low)}"/>` : '';
+  const L = ok[ok.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="ch-area" d="${area}"/>${lowLine}<path class="ch-line" style="stroke-width:1.6" d="${line}"/><circle class="ch-dot" cx="${X(L.t)}" cy="${Y(L[f])}" r="3.5"/></svg>`;
+}
+
+/* ---------- Trends view ---------- */
+function renderTrends(){
+  const el = document.getElementById('v-trends');
+  const pts = inRange(state.range === '24h' ? 24*3600e3 : 7*24*3600e3);
+  if (pts.length < 2){ el.innerHTML = `<div class="card"><h2 class="sec">${t('emptyT')}</h2><p class="note">${t('emptyD')}</p></div>`; return; }
+  const ms = pts.map(p => p.m).filter(isFinite);
+  const avg = ms.reduce((a,b)=>a+b,0)/ms.length;
+  const L = pts[pts.length-1];
+  const minis = [['n','N',S.nLow,0,'mg/kg'],['p','P',S.pLow,1,'mg/kg'],['k','K',S.kLow,0,'mg/kg'],['temp','temp',null,1,'°C']].map(([f,k,low,dp,u]) =>
+    `<div class="mini"><p class="label">${t(k)}</p><div class="v">${fix(L[f],dp)} <small>${u}</small></div>${miniChart(pts,f,low,dp)}</div>`).join('');
+  el.innerHTML = `<section class="card">
+      <div class="row"><h2 class="sec">${t('trendsTitle')}</h2>
+        <div class="seg-ctl" role="group"><button type="button" data-range="24h" aria-pressed="${state.range==='24h'}">${t('h24')}</button><button type="button" data-range="7d" aria-pressed="${state.range==='7d'}">${t('d7')}</button></div></div>
+      ${moistureChart(pts, state.range)}
+      <div class="four">
+        <div><div class="k">${t('min')}</div><div class="v">${fix(Math.min(...ms),1)}%</div></div>
+        <div><div class="k">${t('avg')}</div><div class="v">${fix(avg,1)}%</div></div>
+        <div><div class="k">${t('max')}</div><div class="v">${fix(Math.max(...ms),1)}%</div></div>
+        <div><div class="k">${t('water')}</div><div class="v">${wateringEvents(pts).length}</div></div>
+      </div>
+    </section>
+    <div class="row"><h2 class="label">${t('nutTrend')}</h2></div>
+    <div class="minis">${minis}</div>
+    <p class="note">${t('lowLine')}</p>`;
+}
+
+/* ---------- Alerts view ---------- */
+function renderAlerts(){
+  const el = document.getElementById('v-alerts'), E = state.engine;
+  const evs = E.events.slice().reverse();
+  const sent = E.events.filter(e => e.kind === 'raise' && e.sms).length;
+  const held = E.events.filter(e => e.kind === 'raise' && !e.sms).length;
+  const act = Object.values(E.active).filter(Boolean).length;
+  let groups = '', curDay = '', list = '';
+  const flush = () => { if (list) groups += `<h3 class="day">${esc(curDay)}</h3><ul class="events">${list}</ul>`; list = ''; };
+  evs.forEach(e => {
+    const dl = dayLabel(e.t);
+    if (dl !== curDay){ flush(); curDay = dl; }
+    const dp = e.r.f === 'm' || e.r.f === 'p' || e.r.f === 'ph' ? 1 : 0;
+    const unit = e.r.f === 'm' ? '%' : e.r.f === 'ph' ? '' : ' mg/kg';
+    const title = e.kind === 'raise' ? t(e.r.name) : t('back',{x:t(e.r.cname)});
+    const sub = e.kind === 'clear' ? t('evClear') : e.sms ? t('evSent') : t('evHeld');
+    const dot = e.kind === 'clear' ? 'ok' : e.r.sev;
+    list += `<li><span class="t">${timeFmt(e.t)}</span><div><div class="what">${esc(title)} <span class="num">${fix(e.v,dp)}${unit}</span></div><div class="sms">${sub}</div></div><span class="dot ${dot}"></span></li>`;
+  });
+  flush();
+  el.innerHTML = `<section class="card">
+      <h2 class="sec">${t('alertsTitle')}</h2>
+      <p class="note" style="margin-top:6px">${t('alertsHow')}</p>
+      <div class="counts"><span class="pill info">${t('sent',{n:sent})}</span><span class="pill warn">${t('held',{n:held})}</span><span class="pill ${act ? 'bad' : 'ok'}">${t('active',{n:act})}</span></div>
+    </section>
+    ${groups || `<p class="note">${t('noEvents')}</p>`}`;
+}
+
+/* ---------- Settings view ---------- */
+function firmwareConfig(){
+  const ph = S.phone.replace(/[^\d+]/g,'') || '+91XXXXXXXXXX';
+  const c = CROPS[S.crop];
+  return `// Mann Kaval alert limits: ${S.field.replace(/[^\w .-]/g,'')}, ${c.en}
+#define FARMER_PHONE       "${ph}"
+#define SMS_TAMIL          ${S.lang === 'ta' ? 1 : 0}     // 1 = send Tamil as UCS-2 (AT+CSMP 17,167,0,8)
+#define SMS_MIN_GAP_HOURS  24
+#define MOISTURE_DRY_PCT   ${Number(S.dry).toFixed(1)}f
+#define MOISTURE_WET_PCT   ${Number(S.wet).toFixed(1)}f   ${c.wetOk ? '// not alerted for paddy' : ''}
+#define MOISTURE_HYST_PCT  ${HYST.m.toFixed(1)}f
+#define N_LOW_MGKG         ${Number(S.nLow).toFixed(1)}f
+#define P_LOW_MGKG         ${Number(S.pLow).toFixed(1)}f
+#define K_LOW_MGKG         ${Number(S.kLow).toFixed(1)}f
+#define N_HYST             ${HYST.n.toFixed(1)}f
+#define P_HYST             ${HYST.p.toFixed(1)}f
+#define K_HYST             ${HYST.k.toFixed(1)}f
+#define PH_LOW             ${Number(S.phLow).toFixed(1)}f
+#define PH_HIGH            ${Number(S.phHigh).toFixed(1)}f
+#define PH_HYST            ${HYST.ph.toFixed(1)}f`.replace(/ +$/gm,'');
+}
+function renderSettings(){
+  const el = document.getElementById('v-settings');
+  const cropOpts = Object.keys(CROPS).map(k => `<option value="${k}" ${k===S.crop?'selected':''}>${esc(CROPS[k][S.lang] || CROPS[k].en)}${S.lang==='ta' ? ' ('+CROPS[k].en+')' : ''}</option>`).join('');
+  const num = (id, k, step) => `<div class="field"><label for="s-${id}">${t(k)}</label><input id="s-${id}" type="number" inputmode="decimal" step="${step}" value="${S[id]}" data-num="${id}"></div>`;
+  const map = [['field1','mMap'],['field2','nMap'],['field3','pMap'],['field4','kMap'],['field5','phMap'],['field6','tMap'],['field7','ecMap']]
+    .map(([f,k]) => `<tr><td>${f}</td><td>${t(k)}</td></tr>`).join('');
+  el.innerHTML = `
+    <section class="card form">
+      <h2 class="label">${t('setLang')}</h2>
+      <div class="seg-ctl" role="group" aria-label="${t('setLang')}"><button type="button" data-lang="en" aria-pressed="${S.lang==='en'}">English</button><button type="button" data-lang="ta" aria-pressed="${S.lang==='ta'}">தமிழ்</button></div>
+    </section>
+    <section class="card form">
+      <h2 class="label">${t('setField')}</h2>
+      <div class="field"><label for="s-field">${t('fieldName')}</label><input id="s-field" type="text" maxlength="24" value="${esc(S.field)}"></div>
+      <div class="field"><label for="s-crop">${t('crop')}</label><select id="s-crop">${cropOpts}</select></div>
+      <div class="field"><label for="s-phone">${t('phone')}</label><input id="s-phone" type="tel" inputmode="tel" placeholder="+91 98765 43210" value="${esc(S.phone)}"><span class="note">${t('phoneHint')}</span></div>
+    </section>
+    <section class="card form">
+      <h2 class="label">${t('limits')}</h2>
+      <div class="grid2">${num('dry','dryLim',1)}${num('wet','wetLim',1)}</div>
+      <div class="grid2">${num('nLow','nLow',1)}${num('pLow','pLow',0.5)}</div>
+      <div class="grid2">${num('kLow','kLow',1)}<div></div></div>
+      <div class="grid2">${num('phLow','phLow',0.1)}${num('phHigh','phHigh',0.1)}</div>
+      <div><button class="btn" type="button" id="s-reset">${t('reset')}</button></div>
+      ${state.notice ? `<div class="msg good" role="status">${esc(state.notice)}</div>` : ''}
+      <p class="note">${t('limitsNote')}</p>
+    </section>
+    <section class="card form">
+      <h2 class="label">${t('source')}</h2>
+      <label class="radio"><input type="radio" name="src" value="demo" ${S.source==='demo'?'checked':''}><span>${t('srcDemo')}</span></label>
+      <label class="radio"><input type="radio" name="src" value="live" ${S.source==='live'?'checked':''}><span>${t('srcLive')}</span></label>
+      <div class="grid2">
+        <div class="field"><label for="s-channel">${t('channel')}</label><input id="s-channel" type="text" inputmode="numeric" placeholder="2754321" value="${esc(S.channel)}"></div>
+        <div class="field"><label for="s-key">${t('key')}</label><input id="s-key" type="text" autocomplete="off" placeholder="XXXXXXXXXXXXXXXX" value="${esc(S.key)}"></div>
+      </div>
+      <div><button class="btn primary" type="button" id="s-connect">${state.busy ? t('connecting') : t('connect')}</button></div>
+      ${state.error && S.source==='live' ? `<div class="msg err" role="status">${esc(state.error)}</div>` : ''}
+      ${!state.usingDemo && !state.error ? `<div class="msg good" role="status">${t('connectedOk',{n:state.readings.length})}</div>` : ''}
+      <div><p class="note" style="margin-bottom:4px">${t('mapTitle')}</p><table class="map">${map}</table></div>
+    </section>
+    <section class="card">
+      <h2 class="label">${t('firmware')}</h2>
+      <p class="note" style="margin-top:6px">${t('fwNote')}</p>
+      <pre class="code" id="fwcfg">${esc(firmwareConfig())}</pre>
+      <div class="btnrow"><button class="btn" type="button" data-copy="fwcfg">${t('copy')}</button></div>
+    </section>
+    <p class="note">${t('about')}</p>`;
+}
+
+/* ---------- NPK sensor simulation and automatic SMS ---------- */
+// The Android app exposes window.MKAndroid (see MainActivity.java). In a browser it is absent,
+// so messages are only previewed.
+const SCENARIOS = {
+  normal: {n:165, p:9.5, k:110, m:42, ph:6.7},
+  lowN:   {n:98,  p:9.0, k:105, m:41, ph:6.6},
+  lowNPK: {n:92,  p:3.2, k:40,  m:40, ph:6.4},
+  dry:    {n:160, p:9.2, k:108, m:27, ph:6.8}
+};
+const SLIDERS = [
+  ['n','N', 0, 400, 1, 0, 'mg/kg'], ['p','P', 0, 40, 0.1, 1, 'mg/kg'], ['k','K', 0, 300, 1, 0, 'mg/kg'],
+  ['m','moistureLbl', 0, 60, 0.5, 1, '%'], ['ph','ph', 4, 9, 0.1, 1, '']
+];
+const bridge = () => (window.MKAndroid && typeof window.MKAndroid.sendSms === 'function') ? window.MKAndroid : null;
+let simTimer = null, smsSeq = 0;
+
+function classOf(id, v){
+  if (id === 'm') return v < S.dry ? 'low' : v > S.wet && !CROPS[S.crop].wetOk ? 'high' : 'med';
+  const low = {n:S.nLow, p:S.pLow, k:S.kLow}[id];
+  return v < low ? 'low' : v > HIGH[id] ? 'high' : 'med';
+}
+function hasProblem(r){ return ['n','p','k','m'].some(f => classOf(f, r[f]) === 'low'); }
+
+function npkSmsText(r){
+  const ta = S.lang === 'ta';
+  const lab = c => ta ? ({low:'குறைவு', med:'சரி', high:'அதிகம்'})[c] : ({low:'LOW', med:'OK', high:'HIGH'})[c];
+  const acts = [];
+  if (classOf('m', r.m) === 'low') acts.push(t('actDry'));
+  if (classOf('n', r.n) === 'low') acts.push(t('actN'));
+  if (classOf('p', r.p) === 'low') acts.push(t('actP'));
+  if (classOf('k', r.k) === 'low') acts.push(t('actK'));
+  const head = ta ? `மண் காவல்: ${S.field} (${cropName()}) ${timeFmt(r.t)}` : `Mann Kaval: ${S.field} (${CROPS[S.crop].en}) ${timeFmt(r.t)}`;
+  return [head,
+    `N ${fix(r.n,0)} ${lab(classOf('n',r.n))}, P ${fix(r.p,1)} ${lab(classOf('p',r.p))}, K ${fix(r.k,0)} ${lab(classOf('k',r.k))} (mg/kg)`,
+    `${ta ? 'ஈரப்பதம்' : 'Moisture'} ${fix(r.m,0)}%${isFinite(r.ph) ? `, pH ${fix(r.ph,1)}` : ''}`,
+    `${t('smsAct')}: ${acts.length ? acts.join('; ') : t('actNone')}`].join('\n');
+}
+
+function cleanPhone(){ return (S.phone || '').replace(/[^\d+]/g, ''); }
+
+function notifyReading(r, source){
+  if (!S.autoSms) return;
+  const entry = {id: 'sms' + (++smsSeq) + '_' + Date.now(), t: Date.now(), phone: cleanPhone(), text: npkSmsText(r), source, status:'sending', why:''};
+  state.smsLog.unshift(entry); state.smsLog = state.smsLog.slice(0, 30);
+  if (S.smsWhen === 'low' && !hasProblem(r)){ entry.status = 'skipped'; entry.why = t('reasonSkip'); return refreshSensor(); }
+  if (!entry.phone || entry.phone.replace(/\D/g,'').length < 10){ entry.status = 'failed'; entry.why = t('needPhone'); return refreshSensor(); }
+  const b = bridge();
+  if (!b){ entry.status = 'preview'; return refreshSensor(); }
+  if (!b.hasSmsPermission()){
+    entry.status = 'waiting'; state.pendingSms.push(entry.id);
+    try { b.requestSmsPermission(); } catch(e) {}
+    return refreshSensor();
+  }
+  sendNow(entry);
+}
+function sendNow(entry){
+  entry.status = 'sending'; entry.why = '';
+  try { window.MKAndroid.sendSms(entry.id, entry.phone, entry.text); }
+  catch(e){ entry.status = 'failed'; entry.why = String(e && e.message || e); }
+  refreshSensor();
+}
+// called by MainActivity when Android reports the result of a send
+window.mkSmsResult = function(id, ok, detail){
+  const e = state.smsLog.find(x => x.id === id); if (!e) return;
+  e.status = ok ? 'sent' : 'failed'; e.why = ok ? '' : (detail || '');
+  refreshSensor();
+};
+// called by MainActivity after the permission dialog
+window.mkSmsPermission = function(granted){
+  state.permDenied = !granted;
+  const ids = state.pendingSms.splice(0);
+  ids.forEach(id => {
+    const e = state.smsLog.find(x => x.id === id); if (!e) return;
+    if (granted) sendNow(e); else { e.status = 'failed'; e.why = t('permDenied'); }
+  });
+  refreshSensor();
+};
+function refreshSensor(){ if (state.view === 'sensor') renderSensor(); renderHeader(); }
+
+function measure(withNoise){
+  const d = state.draft, j = (v, pct) => withNoise ? v * (1 + (Math.random()-0.5) * 2 * pct) : v;
+  const now = Date.now();
+  const prev = latest();
+  const r = {t: now, n: Math.round(j(d.n, 0.03)), p: +j(d.p, 0.04).toFixed(1), k: Math.round(j(d.k, 0.03)),
+    m: +j(d.m, 0.02).toFixed(1), ph: +j(d.ph, 0.01).toFixed(2),
+    temp: prev && isFinite(prev.temp) ? prev.temp : 29.5, ec: +(0.17 + d.m * 0.0065).toFixed(2), sim: true};
+  if (state.sim.length && r.t <= state.sim[state.sim.length-1].t) r.t = state.sim[state.sim.length-1].t + 1000;
+  state.sim.push(r);
+  if (state.usingDemo) useDemo(); else state.readings = mergeSim(state.readings.filter(x => !x.sim), true);
+  state.engine = runEngine(state.readings);
+  notifyReading(r, 'sim');
+  renderAll();
+}
+function setSimTimer(){
+  if (simTimer){ clearInterval(simTimer); simTimer = null; }
+  if (S.simEvery > 0) simTimer = setInterval(() => { if (!document.hidden) measure(true); }, S.simEvery * 1000);
+}
+const everyLabel = s => s >= 60 ? (S.lang === 'ta' ? `${s/60} நிமிடம்` : `${s/60} min`) : (S.lang === 'ta' ? `${s} வினாடி` : `${s} s`);
+
+function renderSensor(){
+  const el = document.getElementById('v-sensor'); if (!el) return;
+  const b = bridge(), d = state.draft;
+  const last = state.sim.length ? state.sim[state.sim.length-1] : null;
+  const permOk = b ? b.hasSmsPermission() : false;
+  const stLab = {sending:'stSending', sent:'stSent', failed:'stFailed', preview:'stPreview', skipped:'stSkipped', waiting:'stWaiting'};
+  const stPill = {sending:'info', sent:'ok', failed:'bad', preview:'info', skipped:'warn', waiting:'warn'};
+  const sliders = SLIDERS.map(([id, k, mn, mx, st, dp, u]) => `
+      <div class="slider"><label for="sim-${id}">${id === 'ph' ? 'pH' : t(k)}${u && id !== 'm' ? ` <span class="note">(${u})</span>` : ''}</label>
+        <output id="out-${id}" for="sim-${id}">${fix(d[id], dp)}</output>
+        <input id="sim-${id}" type="range" min="${mn}" max="${mx}" step="${st}" value="${d[id]}" data-sim="${id}" data-dp="${dp}"></div>`).join('');
+  const readout = last ? `<div class="readout">${['n','p','k'].map(f => {
+      const c = classOf(f, last[f]);
+      return `<div><div class="k">${f.toUpperCase()}</div><div class="v">${fix(last[f], f === 'p' ? 1 : 0)}</div><div class="s ${c}">${t(c)}</div></div>`;}).join('')}</div>
+      <p class="note" style="margin-top:8px">${timeFmt(last.t)} · ${t('moisture')} ${fix(last.m,1)}% · pH ${fix(last.ph,1)}</p>`
+    : `<p class="note" style="margin-top:8px">${t('noMeas')}</p>`;
+  const log = state.smsLog.length ? `<ul class="smslog">${state.smsLog.map(e => `<li>
+      <div class="hd"><span>${timeFmt(e.t)} · ${e.phone ? `<span class="mono">${esc(e.phone)}</span>` : '–'} · ${t(e.source === 'live' ? 'srcLiveRd' : 'srcSim')}</span><span class="pill ${stPill[e.status]}">${t(stLab[e.status])}</span></div>
+      <pre>${esc(e.text)}</pre>${e.why ? `<div class="why">${esc(e.why)}</div>` : ''}</li>`).join('')}</ul>`
+    : `<p class="note">${t('noSms')}</p>`;
+  el.innerHTML = `
+    <section class="card form">
+      <h2 class="sec">${t('simTitle')}</h2>
+      <p class="note">${t('simIntro')}</p>
+      ${!b ? `<div class="banner"><span>${t('webOnly')}</span></div>` : ''}
+      ${S.source === 'live' ? `<div class="msg good">${t('liveNote')}</div>` : ''}
+      <div class="field"><label for="sim-phone">${t('regPhone')}</label><input id="sim-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" value="${esc(S.phone)}"><span class="note">${t('regPhoneHint')}</span></div>
+      <label class="switch"><input id="sim-auto" type="checkbox" ${S.autoSms ? 'checked' : ''}><span>${t('autoSms')}<small>${t('autoSmsSub')}</small></span></label>
+      <div class="field"><label for="sim-when">${t('smsWhen')}</label><select id="sim-when"><option value="every" ${S.smsWhen==='every'?'selected':''}>${t('whenEvery')}</option><option value="low" ${S.smsWhen==='low'?'selected':''}>${t('whenLow')}</option></select></div>
+      ${b && S.autoSms && !permOk ? `<div class="msg ${state.permDenied ? 'err' : 'good'}">${state.permDenied ? t('permDenied') : t('permNeeded')}</div><div><button class="btn" type="button" id="sim-perm">${t('permAsk')}</button></div>` : ''}
+    </section>
+    <section class="card form">
+      <h2 class="label">${t('values')}</h2>
+      <div class="chips" role="group">${Object.keys(SCENARIOS).map(k => `<button type="button" data-scn="${k}" aria-pressed="${state.scenario===k}">${t('sc' + k.charAt(0).toUpperCase() + k.slice(1))}</button>`).join('')}</div>
+      ${sliders}
+      <div class="btnrow" style="margin-top:4px"><button class="btn primary" type="button" id="sim-measure">${t('measure')}</button></div>
+      <div class="field"><label for="sim-every">${t('autoMeasure')}</label><select id="sim-every">${[0,30,60,300].map(v => `<option value="${v}" ${S.simEvery===v?'selected':''}>${v ? t('every',{x:everyLabel(v)}) : t('off')}</option>`).join('')}</select></div>
+    </section>
+    <section class="card"><h2 class="label">${t('lastMeas')}</h2>${readout}</section>
+    <h2 class="label">${t('smsLog')}</h2>
+    ${log}`;
+}
+
+/* ---------- Data loading ---------- */
+async function loadData(){
+  state.error = '';
+  if (S.source === 'live'){
+    if (!S.channel.trim()){ state.error = t('errNeedId'); useDemo(); return; }
+    state.busy = true; renderAll();
+    try {
+      const url = `https://api.thingspeak.com/channels/${encodeURIComponent(S.channel.trim())}/feeds.json?results=700` + (S.key.trim() ? `&api_key=${encodeURIComponent(S.key.trim())}` : '');
+      const res = await fetch(url, {cache:'no-store'});
+      if (!res.ok) throw new Error(res.status === 400 || res.status === 404 ? 'chan' : 'net');
+      const j = await res.json();
+      if (j === -1 || !j || !Array.isArray(j.feeds)) throw new Error('chan');
+      const nf = v => (v == null || v === '') ? NaN : parseFloat(v);
+      const rs = j.feeds.map(f => ({t:Date.parse(f.created_at), m:nf(f.field1), n:nf(f.field2), p:nf(f.field3), k:nf(f.field4), ph:nf(f.field5), temp:nf(f.field6), ec:nf(f.field7)}))
+        .filter(r => isFinite(r.t) && isFinite(r.m)).sort((a,b) => a.t-b.t);
+      if (!rs.length) throw new Error('empty');
+      const newest = rs[rs.length-1];
+      if (state.liveBaseT == null) state.liveBaseT = newest.t;
+      else if (newest.t > state.liveBaseT){ state.liveBaseT = newest.t; queueMicrotask(() => notifyReading(newest, 'live')); }
+      state.readings = mergeSim(rs, true); state.usingDemo = false;
+    } catch(e){
+      state.error = e.message === 'chan' ? t('errChan') : e.message === 'empty' ? t('errEmpty') : t('errNet');
+      useDemo();
+    } finally { state.busy = false; }
+  } else useDemo();
+}
+function mergeSim(base, keepAll){
+  if (!state.sim.length) return base;
+  const first = state.sim[0].t;
+  const kept = keepAll ? base : base.filter(r => r.t < first);
+  return kept.concat(state.sim).sort((x, y) => x.t - y.t);
+}
+function useDemo(){
+  const end = state.sim.length ? state.sim[0].t - 60e3 : Date.now();
+  state.readings = mergeSim(demoReadings(end)); state.usingDemo = true;
+}
+
+/* ---------- Rendering and events ---------- */
+function renderAll(){
+  state.engine = runEngine(state.readings);
+  renderHeader();
+  ({field:renderField, trends:renderTrends, alerts:renderAlerts, sensor:renderSensor, settings:renderSettings})[state.view]();
+}
+function show(view){
+  state.view = view;
+  ['field','trends','alerts','sensor','settings'].forEach(v => document.getElementById('v-'+v).hidden = v !== view);
+  document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab === view ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  if (view !== 'settings') state.notice = '';
+  renderAll();
+  window.scrollTo(0,0);
+}
+function copyFrom(id, btn){
+  const node = document.getElementById(id); if (!node) return;
+  const done = () => { const o = btn.textContent; btn.textContent = t('copied'); setTimeout(() => btn.textContent = o, 1400); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(node); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); try { if (document.execCommand('copy')) done(); } catch(e) {} };
+  try { navigator.clipboard.writeText(node.textContent).then(done, fallback); } catch(e) { fallback(); }
+}
+
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
+document.getElementById('refresh').addEventListener('click', async e => {
+  const b = e.currentTarget; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');
+  await loadData(); renderAll();
+});
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (c){ copyFrom(c.dataset.copy, c); return; }
+  const sc = e.target.closest('[data-scn]'); if (sc){ state.scenario = sc.dataset.scn; state.draft = Object.assign({}, SCENARIOS[sc.dataset.scn]); renderSensor(); return; }
+  if (e.target.closest('#sim-measure')){ measure(false); return; }
+  if (e.target.closest('#sim-perm')){ const b = bridge(); if (b){ state.permDenied = false; b.requestSmsPermission(); } return; }
+  const r = e.target.closest('[data-range]'); if (r){ state.range = r.dataset.range; renderAll(); return; }
+  const l = e.target.closest('[data-lang]'); if (l){ S.lang = l.dataset.lang; saveSettings(); state.notice=''; if (state.error) await loadData(); renderAll(); return; }
+  if (e.target.closest('#s-reset')){ const c2 = CROPS[S.crop]; Object.assign(S, {dry:c2.dry, wet:c2.wet, nLow:DEFAULTS.nLow, pLow:DEFAULTS.pLow, kLow:DEFAULTS.kLow, phLow:DEFAULTS.phLow, phHigh:DEFAULTS.phHigh}); saveSettings(); state.notice = t('resetDone',{crop:cropName()}); renderAll(); return; }
+  if (e.target.closest('#s-connect')){ S.source = 'live'; saveSettings(); await loadData(); renderAll(); }
+});
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 's-crop'){ S.crop = el.value; const c = CROPS[S.crop]; S.dry = c.dry; S.wet = c.wet; saveSettings(); state.notice = t('resetDone',{crop:cropName()}); renderAll(); return; }
+  if (el.name === 'src'){ S.source = el.value; saveSettings(); await loadData(); renderAll(); return; }
+  if (el.dataset && el.dataset.num){ const v = parseFloat(el.value); if (isFinite(v)){ S[el.dataset.num] = v; saveSettings(); } state.notice=''; renderAll(); return; }
+  if (el.id === 's-field'){ S.field = el.value.trim() || DEFAULTS.field; saveSettings(); renderAll(); return; }
+  if (el.id === 's-phone' || el.id === 'sim-phone'){ S.phone = el.value.trim(); saveSettings(); renderAll(); return; }
+  if (el.id === 'sim-auto'){ S.autoSms = el.checked; saveSettings(); renderAll(); return; }
+  if (el.id === 'sim-when'){ S.smsWhen = el.value; saveSettings(); return; }
+  if (el.id === 'sim-every'){ S.simEvery = parseInt(el.value, 10) || 0; saveSettings(); setSimTimer(); return; }
+  if (el.id === 's-channel'){ S.channel = el.value.trim(); saveSettings(); return; }
+  if (el.id === 's-key'){ S.key = el.value.trim(); saveSettings(); return; }
+});
+
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.sim) return;
+  state.draft[el.dataset.sim] = parseFloat(el.value); state.scenario = '';
+  const o = document.getElementById('out-' + el.dataset.sim); if (o) o.textContent = fix(parseFloat(el.value), +el.dataset.dp);
+  document.querySelectorAll('[data-scn]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+});
+
+// keep live data fresh while the app is open
+setInterval(async () => { if (S.source === 'live' && !document.hidden && !state.busy){ await loadData(); renderAll(); } }, 60e3);
+setInterval(() => { if (!document.hidden) renderHeader(); }, 30e3);
+
+(async () => { useDemo(); renderAll(); setSimTimer(); if (S.source === 'live'){ await loadData(); renderAll(); } })();
+window.__mk = {state, runEngine, demoReadings, smsSize, measure, npkSmsText, S: () => S};
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+name: Build Mann Kaval APK
+on:
+  push:
+    branches: [mann-kaval-apk]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Publish APK to branch mann-kaval-apk-output
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          cp build.log /tmp/out/ || true
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/MannKaval-v1.1.apk || true
+          cd /tmp/out
+          git init -q -b mann-kaval-apk-output
+          git config user.name "apk-bot"; git config user.email "apk-bot@users.noreply.github.com"
+          git add -A && git commit -qm "APK build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" mann-kaval-apk-output

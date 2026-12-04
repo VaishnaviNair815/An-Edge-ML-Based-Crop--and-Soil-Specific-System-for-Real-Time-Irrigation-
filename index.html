@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mann Kaval NPK Simulator</title>
+<style>
+:root{--bg:#EDF1E8;--card:#FBFCF8;--ink:#18221B;--muted:#56635A;--line:#D0D9C9;--accent:#1E5F8E;--ok:#2B7749;--okbg:#D7EBDD;--bad:#B0412A;--badbg:#F3D8D0;--warn:#9C6410;--warnbg:#F3E3C6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px}
+h1{margin:0;font-size:24px}
+.sub{margin:2px 0 0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.sl label{font-weight:600}
+.sl output{font-family:Consolas,monospace}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);padding:6px 10px;font:inherit}
+.note{font-size:13px;color:var(--muted);margin:0}
+.msg{padding:10px 12px;border-radius:12px;font-size:14px}
+.msg.ok{background:var(--okbg)} .msg.bad{background:var(--badbg)} .msg.wait{background:var(--warnbg)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+li .r{font-family:Consolas,monospace}
+.pill{font-weight:700;font-size:12.5px;padding:1px 9px;border-radius:999px}
+.pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)}
+code{font-family:Consolas,monospace;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mann Kaval NPK Simulator</h1>
+    <p class="sub">Each reading is sent to ThingSpeak channel <code>3583171</code>. The Mann Kaval app (Live mode) picks it up and sends the SMS.</p>
+  </header>
+
+  <section class="card">
+    <p class="lbl">Sensor values</p>
+    <div class="chips" id="chips">
+      <button type="button" data-s="normal" class="on">Normal</button>
+      <button type="button" data-s="lowN">Low N</button>
+      <button type="button" data-s="lowNPK">Low N, P, K</button>
+      <button type="button" data-s="dry">Dry soil</button>
+    </div>
+    <div id="sliders"></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <button class="btn primary" type="button" id="send">Measure and send</button>
+      <label for="auto" class="note">Auto:</label>
+      <select id="auto">
+        <option value="0">Off</option>
+        <option value="20">Every 20 s</option>
+        <option value="60">Every 1 min</option>
+        <option value="300">Every 5 min</option>
+      </select>
+    </div>
+    <div class="msg wait" id="status">Ready. Tap "Measure and send".</div>
+    <p class="note">ThingSpeak's free plan accepts one reading every 15 seconds. The app checks once a minute, so the SMS arrives within about a minute.</p>
+  </section>
+
+  <section class="card">
+    <p class="lbl">Readings sent</p>
+    <ul id="log"><li class="note">None yet.</li></ul>
+  </section>
+</div>
+
+<script>
+const WRITE_KEY = "YOUR_THINGSPEAK_WRITE_KEY";      // ThingSpeak Write API Key for channel 3583171
+const SCEN = {
+  normal:{n:165,p:9.5,k:110,m:42,ph:6.7},
+  lowN:{n:98,p:9.0,k:105,m:41,ph:6.6},
+  lowNPK:{n:92,p:3.2,k:40,m:40,ph:6.4},
+  dry:{n:160,p:9.2,k:108,m:27,ph:6.8}
+};
+const SL = [["n","Nitrogen (mg/kg)",0,400,1,0],["p","Phosphorus (mg/kg)",0,40,0.1,1],["k","Potassium (mg/kg)",0,300,1,0],["m","Moisture (% VWC)",0,60,0.5,1],["ph","pH",4,9,0.1,1]];
+let v = {...SCEN.normal}, timer = null, lastSent = 0, entries = [];
+
+function drawSliders(){
+  document.getElementById("sliders").innerHTML = SL.map(([id,l,mn,mx,st,dp]) =>
+    `<div class="sl"><label for="s-${id}">${l}</label><output id="o-${id}">${v[id].toFixed(dp)}</output>
+     <input id="s-${id}" type="range" min="${mn}" max="${mx}" step="${st}" value="${v[id]}" data-id="${id}" data-dp="${dp}"></div>`).join("");
+}
+drawSliders();
+document.getElementById("sliders").addEventListener("input", e => {
+  const id = e.target.dataset.id; if (!id) return;
+  v[id] = parseFloat(e.target.value);
+  document.getElementById("o-" + id).textContent = v[id].toFixed(+e.target.dataset.dp);
+  document.querySelectorAll("#chips button").forEach(b => b.classList.remove("on"));
+});
+document.getElementById("chips").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  v = {...SCEN[b.dataset.s]}; drawSliders();
+  document.querySelectorAll("#chips button").forEach(x => x.classList.toggle("on", x === b));
+});
+
+function setStatus(cls, text){ const s = document.getElementById("status"); s.className = "msg " + cls; s.textContent = text; }
+
+async function send(noise){
+  const wait = 16000 - (Date.now() - lastSent);
+  if (wait > 0){ setStatus("wait", `Wait ${Math.ceil(wait/1000)} s: ThingSpeak allows one reading every 15 s.`); return; }
+  const j = (x, pct) => noise ? x * (1 + (Math.random() - 0.5) * 2 * pct) : x;
+  const r = {n:Math.round(j(v.n,.03)), p:+j(v.p,.04).toFixed(1), k:Math.round(j(v.k,.03)), m:+j(v.m,.02).toFixed(1), ph:+j(v.ph,.01).toFixed(2)};
+  const temp = 29.5, ec = +(0.17 + r.m * 0.0065).toFixed(2);
+  const url = `https://api.thingspeak.com/update?api_key=${WRITE_KEY}&field1=${r.m}&field2=${r.n}&field3=${r.p}&field4=${r.k}&field5=${r.ph}&field6=${temp}&field7=${ec}`;
+  const btn = document.getElementById("send"); btn.disabled = true; setStatus("wait", "Sending...");
+  let ok = false, info = "";
+  try {
+    const res = await fetch(url, {cache:"no-store"});
+    const t = (await res.text()).trim();
+    ok = res.ok && t !== "0";
+    info = ok ? `entry ${t}` : "rejected (too soon?)";
+  } catch (e) { info = "no internet or blocked"; }
+  btn.disabled = false;
+  if (ok) lastSent = Date.now();
+  setStatus(ok ? "ok" : "bad", ok ? `Sent at ${new Date().toLocaleTimeString()} (${info}). The app will SMS it within about a minute.` : `Not sent: ${info}.`);
+  entries.unshift({t:new Date().toLocaleTimeString(), r, ok, info});
+  document.getElementById("log").innerHTML = entries.slice(0, 20).map(e =>
+    `<li><span class="r">${e.t} &middot; N ${e.r.n} P ${e.r.p} K ${e.r.k} &middot; ${e.r.m}%</span><span class="pill ${e.ok ? "ok" : "bad"}">${e.ok ? "Sent" : "Failed"}</span></li>`).join("");
+}
+document.getElementById("send").addEventListener("click", () => send(false));
+document.getElementById("auto").addEventListener("change", e => {
+  if (timer) clearInterval(timer);
+  const s = parseInt(e.target.value, 10);
+  timer = s ? setInterval(() => send(true), s * 1000) : null;
+});
+</script>
+</body>
+</html>
